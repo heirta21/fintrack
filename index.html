@@ -9,9 +9,9 @@
   <link rel="icon" href="icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FinTrack">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#FAFAFC">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -49,8 +49,8 @@
     .pairInner > .pairChild + .pairChild { }
 
     /* ---------- top bar (phone: black title bar; wider: Apple-style global nav) ---------- */
-    header.top { background: #000; padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--padx) 0; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    header.top .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; color: #F5F5F7; }
+    header.top { background: rgba(250,250,252,.98); border-bottom: 1px solid var(--border); padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--padx) 10px; position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    header.top .brand { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; color: var(--text-primary); }
     header.top .brandFixed { display: none; }
     .monthPicker { display: flex; align-items: center; }
     .monthPicker .mpLbl { display: none; }
@@ -58,8 +58,7 @@
       width: auto; font: 600 17px var(--font); letter-spacing: -0.3px; padding: 6px 22px 6px 0; min-height: 36px; border: none; border-radius: 0; background: transparent no-repeat right 2px center; appearance: none; -webkit-appearance: none; color: var(--text-primary);
       background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%231D1D1F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
     }
-    header.top .monthPicker select { color: #F5F5F7; background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="%23F5F5F7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'); }
-    header.top .monthPicker select option { color: #1D1D1F; }
+    header.top .monthPicker select { font-size: 15px; font-weight: 600; }
     .deskAdd { display: none; }
     .deskAdd.hidden { display: none !important; }
 
@@ -176,6 +175,13 @@
     .trendLegend span { display: flex; align-items: center; gap: 6px; }
     #incomeTrendSvg text { font-family: var(--font); }
     .trendMonthAxis { display: flex; justify-content: space-between; font-size: 10.5px; color: #86868B; padding: 2px 4px 0; }
+    .incBars { display: flex; align-items: flex-end; gap: 12px; height: 150px; border-bottom: 1px solid var(--border); margin-top: 6px; }
+    .incBars .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .incBars .val { font-size: 11px; color: var(--text-primary); font-weight: 500; margin-bottom: 4px; white-space: nowrap; }
+    .incBars .seg { width: 60%; flex: none; }
+    .incBars .seg.emp { background: #0071E3; }
+    .incBars .seg.tui { background: #9DC8F5; border-radius: 3px 3px 0 0; }
+    .incBars .seg.emp:first-of-type { border-radius: 3px 3px 0 0; }
     .donutRow { display: flex; align-items: center; gap: 24px; padding: 18px 0 0; }
     .donut { width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0; position: relative; }
     .donut .hole { position: absolute; inset: 18px; background: var(--gray); border-radius: 50%; }
@@ -419,9 +425,9 @@
     <div class="pairBand wg"><div class="pairInner">
       <section class="band gray pairChild"><div class="inner">
         <div class="sectionHead"><span>Income trend</span></div>
-        <div class="trendLegend"><span><span class="dot" style="background:#0071E3"></span>Employer</span><span><span class="dot" style="background:#4F9BE8;opacity:.6"></span>Tuition</span></div>
-        <svg id="incomeTrendSvg" width="100%" height="110" viewBox="0 0 300 90" preserveAspectRatio="none" style="overflow: visible;"></svg>
-        <div class="trendMonthAxis" id="incomeTrendAxis"></div>
+        <div class="trendLegend"><span><span class="dot" style="background:#0071E3"></span>Employer</span><span><span class="dot" style="background:#9DC8F5"></span>Tuition</span></div>
+        <div class="incBars" id="incomeTrendBars"></div>
+        <div class="trendLabels" id="incomeTrendAxis"></div>
         <div id="balancesMonthSlot" style="margin-top:20px"></div>
       </div></section>
       <section class="band white pairChild"><div class="inner">
@@ -976,20 +982,16 @@
       document.getElementById('creditRows').innerHTML = plainRow('Credit limit', c.limit) + plainRow('Total credit card spending', c.spending) + plainRow('Total payments made', c.paymentsMade) +
         '<div class="plainRow total"><span>Due now</span><span class="amt">' + fmt2((c.spending || 0) - (c.paymentsMade || 0)) + '</span></div>';
 
-      var maxIncome = Math.max.apply(null, data.incomeTrend.map(function (t) { return Math.max(t.employer, t.tuition); })) || 1;
-      var n = data.incomeTrend.length, plotTop = 20, plotBottom = 70, plotLeft = 26, plotRight = 274;
-      function xFor(i) { return n > 1 ? plotLeft + (i / (n - 1)) * (plotRight - plotLeft) : (plotLeft + plotRight) / 2; }
-      function yFor(v) { return plotBottom - (v / maxIncome) * (plotBottom - plotTop); }
-      var empPts = data.incomeTrend.map(function (t, i) { return xFor(i) + ',' + yFor(t.employer); });
-      var tuiPts = data.incomeTrend.map(function (t, i) { return xFor(i) + ',' + yFor(t.tuition); });
-      var empDots = data.incomeTrend.map(function (t, i) { return '<circle cx="' + xFor(i) + '" cy="' + yFor(t.employer) + '" r="3" fill="#0071E3"></circle>'; }).join('');
-      var tuiDots = data.incomeTrend.map(function (t, i) { return '<circle cx="' + xFor(i) + '" cy="' + yFor(t.tuition) + '" r="3" fill="#4F9BE8"></circle>'; }).join('');
-      var empLabels = data.incomeTrend.map(function (t, i) { return '<text x="' + xFor(i) + '" y="11" text-anchor="middle" font-size="8.5" fill="#0071E3">' + fmt(t.employer) + '</text>'; }).join('');
-      var tuiLabels = data.incomeTrend.map(function (t, i) { return '<text x="' + xFor(i) + '" y="87" text-anchor="middle" font-size="8.5" fill="#4F9BE8">' + fmt(t.tuition) + '</text>'; }).join('');
-      document.getElementById('incomeTrendSvg').innerHTML =
-        '<path d="M' + empPts.join(' L') + '" fill="none" stroke="#0071E3" stroke-width="2" vector-effect="non-scaling-stroke"></path>' +
-        '<path d="M' + tuiPts.join(' L') + '" fill="none" stroke="#4F9BE8" stroke-width="2" vector-effect="non-scaling-stroke"></path>' +
-        empDots + tuiDots + empLabels + tuiLabels;
+
+      var incMax = Math.max.apply(null, data.incomeTrend.map(function (t) { return t.employer + t.tuition; })) || 1;
+      document.getElementById('incomeTrendBars').innerHTML = data.incomeTrend.map(function (t, i) {
+        var tot = t.employer + t.tuition;
+        var hE = Math.round((t.employer / incMax) * 100), hT = Math.round((t.tuition / incMax) * 100);
+        var last = i === data.incomeTrend.length - 1;
+        return '<div class="col"><div class="val">' + fmtShort(tot) + '</div>' +
+          (t.tuition > 0 ? '<div class="seg tui" style="height:' + Math.max(hT, 2) + '%"></div>' : '') +
+          '<div class="seg emp' + (last ? ' current' : '') + '" style="height:' + Math.max(hE, tot > 0 ? 2 : 0) + '%"></div></div>';
+      }).join('');
       document.getElementById('incomeTrendAxis').innerHTML = data.incomeTrend.map(function (t) { return '<span>' + t.label + '</span>'; }).join('');
 
       var inc = data.income;
