@@ -832,16 +832,23 @@
           google.script.run.withSuccessHandler(function (d) {
             prevDaysCache[data.monthOffset] = d.dailyExpenditure;
             if (lastDashData === data) drawBars(data);
-          }).withFailureHandler(function () {}).getDashboardData(data.monthOffset + 1);
+          }).withFailureHandler(function () { prevDaysCache[data.monthOffset] = false; if (lastDashData === data) drawBars(data); }).getDashboardData(data.monthOffset + 1);
         }
       }
       series = series.slice(-30);
+      var loadingPrev = series.length < 30 && prevDaysCache[data.monthOffset] === null;
       var max = Math.max.apply(null, series.map(function (d) { return d.amount; })) || 1;
       var short = function (dt) { return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
       document.getElementById('spendTitle').textContent = data.monthOffset === 0 ? 'Last 30 days' : 'Last 30 days of ' + data.monthLabel.split(' ')[0];
       document.getElementById('graphAxisStart').textContent = series.length ? short(series[0].date) : '';
       document.getElementById('graphAxisEnd').textContent = data.monthOffset === 0 ? 'Today' : (series.length ? short(series[series.length - 1].date) : '');
       document.getElementById('sparkYAxis').innerHTML = '<span>\u20B9' + fmtShort(max) + '</span><span>\u20B9' + fmtShort(max / 2) + '</span><span>0</span>';
+      if (loadingPrev) {
+        var ph = ''; for (var k = 0; k < 30; k++) ph += '<div class="b" style="height:' + (14 + ((k * 37) % 46)) + '%;opacity:.35"></div>';
+        document.getElementById('dayBars').innerHTML = ph;
+        document.getElementById('graphAxisStart').textContent = '';
+        return;
+      }
       document.getElementById('dayBars').innerHTML = series.map(function (d) {
         var p = d.amount > 0 ? Math.max(Math.round((d.amount / max) * 100), 4) : 0;
         return '<div class="b' + (d.amount > 0 ? ' on' : '') + '" style="height:' + p + '%"></div>';
