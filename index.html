@@ -523,13 +523,22 @@
           throw new Error((j && j.error) || 'Something went wrong');
         }, function () { throw new Error('No connection. Check your internet and try again.'); });
     }
+    var READS = { getMonthOptions: 1, getDashboardData: 1, getBalancesData: 1, getExpenditureData: 1, getDropdownOptions: 1 };
     window.google = { script: { run: (function make(ok, bad) {
       return new Proxy({}, { get: function (_, name) {
         if (name === 'withSuccessHandler') return function (f) { return make(f, bad); };
         if (name === 'withFailureHandler') return function (f) { return make(ok, f); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          ftCall(String(name), args).then(function (res) { if (ok) ok(res); }, function (err) { if (err && err.message === 'Locked') return; if (bad) bad(err); else console.error(err); });
+          var fn = String(name), ck = 'ftc:' + FT.url() + '|' + fn + '|' + JSON.stringify(args), shown = false;
+          if (READS[fn]) {
+            try { var hit = localStorage.getItem(ck); if (hit && ok) { ok(JSON.parse(hit)); shown = true; } } catch (e) {}
+          }
+          ftCall(fn, args).then(function (res) {
+            if (READS[fn]) { try { localStorage.setItem(ck, JSON.stringify(res)); } catch (e) {} }
+            else { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('ftc:') === 0) localStorage.removeItem(k); }); } catch (e) {} }
+            if (ok) ok(res);
+          }, function (err) { if (err && err.message === 'Locked') return; if (shown) return; if (bad) bad(err); else console.error(err); });
         };
       } });
     })(null, null) } };
@@ -794,6 +803,7 @@
 
       renderBudget(data);
       lastDashData = data;
+      if (!window.__warmed) { window.__warmed = true; setTimeout(function () { google.script.run.getBalancesData(data.monthOffset); google.script.run.getExpenditureData(data.monthOffset); }, 700); }
       drawBars(data);
       renderTopCats(data);
       renderInstr();
