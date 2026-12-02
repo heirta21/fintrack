@@ -979,8 +979,7 @@
         return '<div class="acctRow"><span>' + a + '</span><span class="amt">' + fmt2(data.currentBalances[a]) + '</span></div>';
       }).join('');
       var c = data.credit;
-      document.getElementById('creditRows').innerHTML = plainRow('Credit limit', c.limit) + plainRow('Total credit card spending', c.spending) + plainRow('Total payments made', c.paymentsMade) +
-        '<div class="plainRow total"><span>Due now</span><span class="amt">' + fmt2((c.spending || 0) - (c.paymentsMade || 0)) + '</span></div>';
+      document.getElementById('creditRows').innerHTML = plainRow('Credit limit', c.limit) + plainRow('Total credit card spending', c.spending) + plainRow('Total payments made', c.paymentsMade);
 
 
       var incMax = Math.max.apply(null, data.incomeTrend.map(function (t) { return t.employer + t.tuition; })) || 1;
