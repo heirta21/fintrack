@@ -122,9 +122,10 @@
     .sparkWrap { padding: 16px 0 0; }
     .sparkRow { display: flex; align-items: stretch; gap: 8px; }
     .sparkYAxis { display: flex; flex-direction: column; justify-content: space-between; font-size: 10.5px; color: #86868B; text-align: right; white-space: nowrap; }
-    .dayBars { flex: 1; height: 120px; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--border); }
-    .dayBars .b { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--border); }
-    .dayBars .b.on { background: var(--accent); }
+    .dayBars { flex: 1; height: 120px; position: relative; border-bottom: 1px solid var(--border); }
+    .dayBars .lineSvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+    .dayBars .lineP { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .dayBars .endDot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-sizing: content-box; }
     .sparkAxis { display: flex; justify-content: space-between; font-size: 10.5px; color: #86868B; margin: 6px 0 0 36px; }
     #topCatList.hideVals .catAmt, #topCatList.hideVals .catPct { filter: blur(6px); user-select: none; }
     #sparkBlock.hideVals .dayBars, #sparkBlock.hideVals .sparkYAxis { filter: blur(6px); user-select: none; }
@@ -854,15 +855,22 @@
       document.getElementById('graphAxisEnd').textContent = data.monthOffset === 0 ? 'Today' : (series.length ? short(series[series.length - 1].date) : '');
       document.getElementById('sparkYAxis').innerHTML = '<span>\u20B9' + fmtShort(max) + '</span><span>\u20B9' + fmtShort(max / 2) + '</span><span>0</span>';
       if (loadingPrev) {
-        var ph = ''; for (var k = 0; k < 30; k++) ph += '<div class="b" style="height:' + (14 + ((k * 37) % 46)) + '%;opacity:.35"></div>';
-        document.getElementById('dayBars').innerHTML = ph;
+        document.getElementById('dayBars').innerHTML = '<svg class="lineSvg" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path class="lineP" style="opacity:.3" d="M0 97 L300 97"/></svg>';
         document.getElementById('graphAxisStart').textContent = '';
         return;
       }
-      document.getElementById('dayBars').innerHTML = series.map(function (d) {
-        var p = d.amount > 0 ? Math.max(Math.round((d.amount / max) * 100), 4) : 0;
-        return '<div class="b' + (d.amount > 0 ? ' on' : '') + '" style="height:' + p + '%"></div>';
-      }).join('');
+      var pts = series.map(function (d, i) { return [series.length > 1 ? 300 * i / (series.length - 1) : 150, 3 + 94 * (1 - d.amount / max)]; });
+      var f1 = function (n) { return n.toFixed(1); };
+      var lp = 'M' + f1(pts[0][0]) + ' ' + f1(pts[0][1]);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2, kk = 0.18;
+        var c1y = Math.min(Math.max(p1[1] + (p2[1] - p0[1]) * kk, 3), 97), c2y = Math.min(Math.max(p2[1] - (p3[1] - p1[1]) * kk, 3), 97);
+        lp += ' C' + f1(p1[0] + (p2[0] - p0[0]) * kk) + ' ' + f1(c1y) + ' ' + f1(p2[0] - (p3[0] - p1[0]) * kk) + ' ' + f1(c2y) + ' ' + f1(p2[0]) + ' ' + f1(p2[1]);
+      }
+      var lastP = pts[pts.length - 1];
+      document.getElementById('dayBars').innerHTML = '<svg class="lineSvg" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>' +
+        '<path d="' + lp + ' L' + f1(lastP[0]) + ' 100 L' + f1(pts[0][0]) + ' 100 Z" fill="url(#sparkGrad)"/><path class="lineP" d="' + lp + '"/></svg>' +
+        '<span class="endDot" style="left:' + f1(lastP[0] / 3) + '%;top:' + f1(lastP[1]) + '%"></span>';
     }
 
     function renderTopCats(data) {
