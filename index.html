@@ -844,6 +844,7 @@
             prevDaysCache[data.monthOffset] = d.dailyExpenditure;
             if (lastDashData === data) drawBars(data);
           }).withFailureHandler(function () { prevDaysCache[data.monthOffset] = false; if (lastDashData === data) drawBars(data); }).getDashboardData(data.monthOffset + 1);
+          if (prevDaysCache[data.monthOffset] !== null) return; // answered instantly from the saved copy: that call already drew the full 30 days
         }
       }
       series = series.slice(-30);

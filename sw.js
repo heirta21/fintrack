@@ -1,5 +1,5 @@
 // Keeps the app shell available offline. Data always comes live from your sheet (never cached here).
-var CACHE = 'fintrack-shell-v9';
+var CACHE = 'fintrack-shell-v10';
 var SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
